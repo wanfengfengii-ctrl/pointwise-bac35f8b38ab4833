@@ -1,0 +1,6 @@
+{
+  "turns": [
+    {"turn_id": "R1", "speaker": "北校开篇", "seconds": 8},
+    {"turn_id": "R2", "speaker": "南校回应", "seconds": 6}
+  ]
+}

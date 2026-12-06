@@ -1,0 +1,19 @@
+[
+  {"name":"publish","target":"floor","method":"POST","path":"/formats","body_file":"format.json","status":201},
+  {"name":"open","target":"floor","method":"POST","path":"/meets","body":{"meet_id":"Inaugural","version":2},"status":201},
+  {"name":"start","target":"floor","method":"POST","path":"/turns/start","body":{"meet_id":"Inaugural","turn_id":"R1","at":0},"status":201},
+  {"name":"before_appeal","target":"floor","method":"POST","path":"/clock","body":{"meet_id":"Inaugural","turn_id":"R1","at":3},"status":200},
+  {"name":"appeal","target":"judge","method":"POST","path":"/appeals","body":{"meet_id":"Inaugural","turn_id":"R1","appeal_id":"mic-1","reason":"麦克风掉线"},"status":200},
+  {"name":"pause","target":"floor","method":"POST","path":"/clock","body":{"meet_id":"Inaugural","turn_id":"R1","at":8},"status":200},
+  {"name":"paused_bells","target":"floor","method":"GET","path":"/bells?meet_id=Inaugural","status":200},
+  {"name":"ruling","target":"judge","method":"POST","path":"/rulings","body":{"meet_id":"Inaugural","turn_id":"R1","appeal_id":"mic-1","kind":"grant","seconds":3},"status":200},
+  {"name":"deliver","target":"judge","method":"POST","path":"/deliveries","body":{"meet_id":"Inaugural","turn_id":"R1","appeal_id":"mic-1","at":13},"status":200},
+  {"name":"resume","target":"floor","method":"GET","path":"/display?meet_id=Inaugural&turn_id=R1","status":200},
+  {"name":"finish","target":"floor","method":"POST","path":"/clock","body":{"meet_id":"Inaugural","turn_id":"R1","at":16},"status":200},
+  {"name":"first_bells","target":"floor","method":"GET","path":"/bells?meet_id=Inaugural&consumer_id=auditorium","status":200},
+  {"name":"ack","target":"floor","method":"POST","path":"/bells/ack","body":{"meet_id":"Inaugural","consumer_id":"auditorium","position":1},"status":200},
+  {"name":"next_start","target":"floor","method":"POST","path":"/turns/start","body":{"meet_id":"Inaugural","turn_id":"R2","at":16},"status":201},
+  {"name":"next_finish","target":"floor","method":"POST","path":"/clock","body":{"meet_id":"Inaugural","turn_id":"R2","at":22},"status":200},
+  {"name":"next_bells","target":"floor","method":"GET","path":"/bells?meet_id=Inaugural&consumer_id=auditorium","status":200},
+  {"name":"close","target":"floor","method":"POST","path":"/meets/close","body":{"meet_id":"Inaugural"},"status":200}
+]
