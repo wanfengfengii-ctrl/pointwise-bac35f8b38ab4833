@@ -5,6 +5,7 @@ from http.server import ThreadingHTTPServer
 from clock.appeal_effects import apply_ruling, register_admitted_appeal
 from clock.lifecycle import advance_clock
 from clock.repository import ClockRepository
+from floor.bell_pairs import BellPairRepository, register_bell_pair
 from floor.closeout import close_meet
 from floor.opener import open_meet
 from floor.repository import FloorRepository
@@ -24,6 +25,9 @@ APPEAL = (*TURN, 'appeal_id')
 
 
 class FloorRequestHandler(JsonHandler):
+    text_fields = JsonHandler.text_fields | {
+        'pair_id', 'left_meet_id', 'right_meet_id',
+    }
     routes = {
         ('POST', '/formats'): ('publish', ('turns',), ()),
         ('GET', '/formats'): ('versions', (), ()),
@@ -37,6 +41,8 @@ class FloorRequestHandler(JsonHandler):
         ('GET', '/bells'): ('bells', ('meet_id',), ('after', 'consumer_id')),
         ('POST', '/bells/ack'): ('acknowledge', ('meet_id', 'consumer_id', 'position'), ()),
         ('POST', '/meets/close'): ('close_meet_request', ('meet_id',), ()),
+        ('POST', '/bell-pairs'): ('register_pair', ('pair_id', 'left_meet_id', 'right_meet_id'), ()),
+        ('GET', '/bell-pairs'): ('read_bell_pairs', (), ('pair_id',)),
         ('GET', '/internal/turn'): ('turn_facts', TURN, ()),
         ('POST', '/internal/admissions'): ('admit', APPEAL, ()),
         ('POST', '/internal/rulings'): ('rule', (*APPEAL, 'kind', 'at'), ('seconds',)),
@@ -102,6 +108,23 @@ class FloorRequestHandler(JsonHandler):
         with self.server.database.transaction(write=True) as connection:
             return 200, close_meet(FloorRepository(connection), ClockRepository(connection), meet_id)
 
+    def register_pair(self, pair_id, left_meet_id, right_meet_id):
+        with self.server.database.transaction(write=True) as connection:
+            return register_bell_pair(
+                FloorRepository(connection), BellPairRepository(connection),
+                pair_id, left_meet_id, right_meet_id,
+            )
+
+    def read_bell_pairs(self, pair_id=None):
+        with self.server.database.transaction() as connection:
+            pairs = BellPairRepository(connection)
+            if pair_id is None:
+                return 200, {'pairs': [record.to_payload() for record in pairs.list_pairs()]}
+            record = pairs.get_pair(pair_id)
+            if record is None:
+                raise Problem(404, 'unknown_pair', f'Unknown bell pair {pair_id!r}')
+            return 200, record.to_payload()
+
     def turn_facts(self, meet_id, turn_id):
         with self.server.database.transaction() as connection:
             floor, clocks = FloorRepository(connection), ClockRepository(connection)
@@ -135,6 +158,7 @@ def create_floor_server(db_path, port=0):
         FloorRepository(connection).initialize_schema()
         ClockRepository(connection).initialize_schema()
         ConsumerStore(connection).initialize_schema()
+        BellPairRepository(connection).initialize_schema()
         initialize_standard_format(formats)
     server = ThreadingHTTPServer(('127.0.0.1', port), FloorRequestHandler)
     server.database = database

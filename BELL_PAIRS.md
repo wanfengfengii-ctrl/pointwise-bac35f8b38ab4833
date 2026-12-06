@@ -25,3 +25,13 @@
 讲台、裁判的启动方式和原回归命令见 README.md。项目原运行清单使用命令式核验入口，业务请求通过 HTTP。试用流程的音响服务使用自己的持久库及本地 HTTP 地址。
 
 `python3 -B -m tests.bell_pair_fixture` 在独立讲台和裁判进程中跑两厅的原计时及拒补示例，输出两种读铃时点的观测，并重开原讲台库读取两条正式铃。这个示例仅调用 V1，输出是原铃观察，试用实响由新增接口办理。`service_process` 可用服务工厂拉起独立实例。`relay_to` 接受目标 HTTP 地址，可配合原 `RequestGate` 暂停指定路径的转发或回复，也可按路径扣留一次状态为 200 的回包。用同一数据库路径重开实例可核对重启后的读回。
+
+## 实现入口
+
+`POST /bell-pairs` 与只读的 `GET /bell-pairs?pair_id=...` 由讲台服务（`floor.http`，库内新增 `bell_pairs` 表）办理，配对登记是讲台侧事实。音响服务是独立进程、独立持久库（`sound.sqlite3`），启动方式与讲台/裁判一致，仅监听 IPv4 回环：
+
+```sh
+python3 -B -m sound.http --db sound.sqlite3 --port 8043 --floor-url http://127.0.0.1:8041
+```
+
+测试与夹具可用工厂 `sound.http.create_sound_server(db_path, floor_url, port=0, timeout=10)`（另有 `create_ring_server`、`create_bell_pair_server` 别名），其 `server.database` 为音响库、`server.floor_client` 为到讲台的 HTTP 交接客户端。音响侧也暴露同名 `POST/GET /bell-pairs` 作为到讲台登记接口的 HTTP 透传；配对的权威存储仍在讲台库。合响/分响判定与办理号状态（`pending`/`succeeded`）、实响事件及原铃覆盖均持久化在音响库的 `ring_requests`、`rings`、`ring_bells` 表中；`ring_bells.position` 对讲台全局铃号唯一，保证一条原铃至多被一次实响覆盖。新增回归见 `tests/test_bell_pairs.py`（`python3 -B check_project.py` 一并执行）。
